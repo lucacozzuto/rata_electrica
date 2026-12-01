@@ -29,13 +29,23 @@ def consultar_ofertas_cnmc(
     timeout: float = 90.0,
 ) -> ResultadoCNMC:
     """Consulta el comparador oficial de la CNMC usando el reparto real P1/P2/P3 del perfil."""
-    reparto_anual = perfil.reparto_anual_estimado
+    reparto_raw = perfil.reparto_anual_estimado
+    # La API de la CNMC exige enteros exactos cuya suma coincida con consumo_anual_luz (si no, devuelve HTTP 400)
+    consumo_int = max(1, round(perfil.kwh_anual_estimado))
+    p1_int = round(reparto_raw[0])
+    p2_int = round(reparto_raw[1])
+    p3_int = max(0, consumo_int - p1_int - p2_int)
+    if p1_int + p2_int > consumo_int:
+        p1_int = round(consumo_int * (reparto_raw[0] / max(1e-9, sum(reparto_raw))))
+        p2_int = max(0, consumo_int - p1_int)
+        p3_int = 0
+
     consulta = Consulta(
         codigo_postal=perfil.codigo_postal,
-        consumo_anual_luz=perfil.kwh_anual_estimado,
-        potencia=perfil.potencia_maxima_contratada,
+        consumo_anual_luz=consumo_int,
+        potencia=round(perfil.potencia_maxima_contratada, 2),
         suministro="luz",
-        franjas=reparto_anual,
+        franjas=(p1_int, p2_int, p3_int),
         vivienda=True,
         tarifa=4,  # Peaje 2.0TD doméstico
         permanencia=1 if sin_permanencia else 2,

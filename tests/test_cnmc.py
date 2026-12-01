@@ -30,7 +30,13 @@ def test_consultar_ofertas_cnmc_normaliza_resultados(monkeypatch) -> None:
         grandes_ausentes=["Octopus Energy"],
     )
 
-    monkeypatch.setattr(cnmc, "comparar", lambda consulta, timeout=90.0: resultado_falso)
+    consultas_recibidas = []
+
+    def _mock_comparar(consulta, timeout=90.0):
+        consultas_recibidas.append(consulta)
+        return resultado_falso
+
+    monkeypatch.setattr(cnmc, "comparar", _mock_comparar)
 
     perfil = PerfilConsumo(
         fuente="test",
@@ -38,14 +44,19 @@ def test_consultar_ofertas_cnmc_normaliza_resultados(monkeypatch) -> None:
         potencia_p1_kw=4.6,
         potencia_p2_kw=4.6,
         fecha_inicio=date(2025, 1, 1),
-        fecha_fin=date(2025, 12, 31),
-        dias_reales=365,
-        kwh_p1=900.0,
-        kwh_p2=800.0,
-        kwh_p3=1500.0,
+        fecha_fin=date(2025, 11, 14),
+        dias_reales=317,
+        kwh_p1=1002.15,
+        kwh_p2=1535.87,
+        kwh_p3=2456.21,
     )
 
     res = cnmc.consultar_ofertas_cnmc(perfil, sin_permanencia=False, limite=10)
+    assert len(consultas_recibidas) == 1
+    c_enviada = consultas_recibidas[0]
+    assert isinstance(c_enviada.consumo_anual_luz, int)
+    assert c_enviada.franjas is not None
+    assert sum(c_enviada.franjas) == c_enviada.consumo_anual_luz
     assert len(res.ofertas) == 1
     tarifa = res.ofertas[0]
     assert tarifa.id == "cnmc_12345"

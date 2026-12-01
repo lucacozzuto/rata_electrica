@@ -72,3 +72,24 @@ def test_multi_csv_deduplica_y_filtra_solo_ultimo_anio(tmp_path: Path) -> None:
     perfil_completo = cargar_csvs_distribuidora([csv_antiguo, csv_reciente], solo_ultimo_anio=False)
     assert len(perfil_completo.registros_horarios) == 3
     assert perfil_completo.kwh_total == 8.0
+
+
+def test_directorio_ignora_csv_auxiliar_no_hay_datos(tmp_path: Path) -> None:
+    from rata_electrica.consumos.csv_distribuidoras import cargar_csvs_distribuidora
+
+    (tmp_path / "No_hay_datos_para_este_CUPS_o_periodo.csv").write_text(
+        "ES0031000000000001AA0F_Cuarto_Horario.csv\n",
+        encoding="utf-8",
+    )
+    (tmp_path / "ES0031000000000001AA0F_Horario.csv").write_text(
+        "CUPS;Fecha;Hora;AE_kWh;AS_KWh;AE_AUTOCONS_kWh;REAL/ESTIMADO\n"
+        "ES0031000000000001AA0F;17/01/2026;1;1,391;;;R\n"
+        "ES0031000000000001AA0F;17/01/2026;2;0,163;;;R\n",
+        encoding="utf-8",
+    )
+
+    perfil = cargar_csvs_distribuidora([tmp_path])
+    assert perfil.cups == "ES0031000000000001AA0F"
+    assert len(perfil.registros_horarios) == 2
+    assert perfil.registros_horarios[0].metodo_obtencion == "R"
+    assert perfil.kwh_total == 1.554

@@ -36,7 +36,13 @@ _COLUMNAS_KWH = (
     "consumptionkwh",
 )
 _COLUMNAS_CUPS = ("cups",)
-_COLUMNAS_METODO = ("metodo_obtencion", "método_obtención", "metodo", "real_estimado")
+_COLUMNAS_METODO = (
+    "metodo_obtencion",
+    "método_obtención",
+    "metodo",
+    "real_estimado",
+    "real/estimado",
+)
 
 
 def _normalizar_cabecera(nombre: str) -> str:
@@ -222,31 +228,49 @@ def cargar_csvs_distribuidora(
 ) -> PerfilConsumo:
     """Carga y combina uno o varios CSV (o carpetas con CSV) deduplicando por fecha y hora."""
     archivos: list[Path] = []
+    desde_directorio = False
     for entrada in rutas:
         p = Path(entrada)
         if p.is_dir():
-            archivos.extend(sorted(p.glob("*.csv")))
+            desde_directorio = True
+            for cand in sorted(p.glob("*.csv")):
+                if cand.name.lower().startswith("no_hay_datos"):
+                    continue
+                archivos.append(cand)
         else:
             archivos.append(p)
 
     if not archivos:
-        raise FileNotFoundError("No se encontró ningún archivo CSV en las rutas indicadas.")
+        raise FileNotFoundError("No se encontró ningún archivo CSV válido en las rutas indicadas.")
 
     por_hora: dict[tuple[date, int], RegistroConsumoHorario] = {}
     cups_detectado: str | None = None
+    archivos_leidos = 0
     for archivo in archivos:
-        regs, cups_arch = _leer_registros_csv(archivo)
+        try:
+            regs, cups_arch = _leer_registros_csv(archivo)
+        except ValueError:
+            # Al leer una carpeta descomprimida de distribuidora, omitir CSV auxiliares sin columnas de consumo
+            if desde_directorio:
+                continue
+            raise
+        archivos_leidos += 1
         if cups_arch and not cups_detectado:
             cups_detectado = cups_arch
         for reg in regs:
             por_hora[(reg.fecha, reg.hora)] = reg
+
+    if not por_hora:
+        raise ValueError(
+            "No se encontraron registros horarios válidos en los archivos CSV indicados."
+        )
 
     registros = sorted(por_hora.values(), key=lambda r: (r.fecha, r.hora))
     if solo_ultimo_anio:
         registros = filtrar_ultimo_anio(registros, dias=365)
 
     etiqueta_fuente = fuente or (
-        f"csv:{archivos[0].name}" if len(archivos) == 1 else f"csv:{len(archivos)}_archivos"
+        f"csv:{archivos[0].name}" if archivos_leidos == 1 else f"csv:{archivos_leidos}_archivos"
     )
     return construir_perfil_desde_horarios(
         registros,
