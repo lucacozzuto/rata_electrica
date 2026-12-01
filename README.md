@@ -67,27 +67,57 @@ container run --rm \
 
 ---
 
-## Cómo obtener tu histórico de consumos del último año
+## Cómo descargar tu histórico de consumos del último año
 
-### Opción A — API oficial de Datadis (recomendada, funciona con *e-distribución* y todas las distribuidoras)
+Para una comparativa fiel necesitas los **últimos 365 días de consumo horario** (~8.760 filas). Guarda los archivos descargados dentro de `datos_privados/` (carpeta excluida en `.gitignore`).
 
-El área privada de *e-distribución* (`zonaprivada.edistribucion.com`) no expone una API pública y bloquea el scraping automatizado. En su lugar, **Datadis** (`https://datadis.es`) es la plataforma oficial conjunta de todas las distribuidoras españolas (*e-distribución*, *i-DE*, *UFD*, *E-Redes*, *Viesgo*) y ofrece una API oficial que devuelve tus últimos 12+ meses horarios y tus picos de potencia (*maxímetro*).
+### Opción 1 — Desde `zonaprivada.edistribucion.com` (Endesa Distribución)
 
-1. Regístrate en [datadis.es](https://datadis.es) con tu NIF/NIE.
-2. Añade `DATADIS_USERNAME` y `DATADIS_PASSWORD` en `.env`.
-3. Descarga tu histórico (se guarda también en caché local para evitar límites `429`):
+1. Entra en [zonaprivada.edistribucion.com](https://zonaprivada.edistribucion.com) con tu DNI/NIE y contraseña (si es tu primera vez, regístrate con el código **CUPS** que aparece en tu factura).
+2. Ve al menú **"Mi consumo"** y selecciona tu suministro (CUPS / dirección).
+3. Para obtener los últimos 12 meses de una vez, utiliza **"Descarga masiva de curvas"** (si no te aparece o prefieres hacerlo por tramos, en **"Consulta avanzada"** puedes exportar bloques de hasta 60 días):
+   - Selecciona tu **CUPS**.
+   - Elige el rango de fechas de los **últimos 12 meses** (por ejemplo, desde hace 1 año hasta ayer).
+   - Pulsa **"Solicitar descarga"**.
+4. Espera unos minutos hasta que aparezca el aviso en el **icono de la campana** (notificaciones, arriba a la derecha) y descarga el archivo (suele venir en `.zip`).
+5. Descomprime el/los archivos `.csv` dentro de `datos_privados/`.
+   - *Si descargaste varios bloques (p. ej. 2 semestres o varios CSV de 60 días)*, mételos todos en `datos_privados/`: al pasar `--csv datos_privados`, la herramienta los **combina, deduplica y recorta automáticamente a los últimos 365 días**.
+
+### Opción 2 — Desde `datadis.es` (válido para *e-distribución*, *i-DE*, *UFD*, *E-Redes* y *Viesgo*)
+
+**Datadis** es la plataforma oficial conjunta de todas las distribuidoras españolas. Permite descargar el año completo tanto por web (CSV) como por API.
+
+#### 2a. Descarga manual de CSV desde la web de Datadis
+1. Entra en [datadis.es](https://datadis.es) → **Área privada** (si no tienes cuenta, regístrate como particular con tu NIF/NIE).
+2. Ve a **Mis suministros** y localiza tu contrato (CUPS).
+3. Pulsa el botón **Descargar** de ese suministro y configura:
+   - **Tipo de datos:** Consumo (kWh)
+   - **Formato:** `CSV`
+   - **Rango de fechas:** los últimos 12 meses (en los que seas titular del contrato)
+4. Pulsa **Preparar descarga** y, cuando esté listo (te llegará aviso por correo), recógelo en el **Centro de descargas** y guarda el `.csv` en `datos_privados/`.
+
+#### 2b. Descarga automática vía API oficial de Datadis (incluye *maxímetro*)
+1. Añade `DATADIS_USERNAME` (tu NIF/NIE) y `DATADIS_PASSWORD` en `.env`.
+2. Descarga los últimos 365 días directamente (se cachea localmente para evitar límites `429`):
 
 ```bash
+# En local con uv:
 uv run rata-electrica descargar-datadis --salida-csv datos_privados/mi_consumo.csv
+
+# O con Apple container:
+container run --rm \
+  --env-file .env \
+  -v "$(pwd)/datos_privados:/datos" \
+  rata-electrica descargar-datadis --salida-csv /datos/mi_consumo.csv
 ```
 
-### Opción B — CSV exportado manualmente de `zonaprivada.edistribucion.com`, `i-de.es`, `ufd.es` o `datadis.es`
+### Opción 3 — Otras distribuidoras (`i-de.es`, `ufd.es`)
 
-Descarga el CSV de consumos horarios del último año desde la web de tu distribuidora y pásalo directamente con `--csv` (el parser detecta automáticamente delimitador `;`/`,`, coma decimal y formato de horas `1..24`, `01:00..24:00` o `0..23`, y clasifica cada hora en `P1/P2/P3` con el calendario oficial 2.0TD incluyendo fines de semana y festivos nacionales).
+Descarga el CSV horario de los últimos 12 meses desde el área privada de tu distribuidora y guárdalo en `datos_privados/`. El parser detecta automáticamente delimitador (`;` o `,`), decimales con coma o punto, unidades (`kWh` o `Wh`) y formato de hora (`1..24`, `01:00..24:00` o `0..23`), clasificando cada hora en `P1/P2/P3` con el calendario oficial 2.0TD (fines de semana y festivos nacionales).
 
-### Opción C — Factura española (código QR oficial CNMC, PDF o YAML)
+### Opción 4 — A partir de una factura española (código QR oficial CNMC, PDF o YAML)
 
-Todas las facturas españolas `<15 kW` incluyen un código QR oficial de la CNMC con tus consumos anuales P1/P2/P3, potencias y precios actuales:
+Todas las facturas españolas `<15 kW` incluyen un código QR oficial de la CNMC con tus consumos anuales P1/P2/P3, potencias contratadas y precios actuales:
 
 ```bash
 uv run rata-electrica leer-factura "https://comparador.cnmc.gob.es/comparador/QRE?..."
