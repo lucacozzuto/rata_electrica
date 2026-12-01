@@ -1,0 +1,21 @@
+# Factura sintética de ejemplo (datos ficticios para pruebas)
+comercializadora: "Compañía Actual S.A."
+cups: "ES0031000000000001AA0F"
+codigo_postal: "08001"
+potencia_p1_kw: 4.6
+potencia_p2_kw: 4.6
+fecha_inicio: "2026-01-01"
+fecha_fin: "2026-01-31"
+consumo_periodo_p1_kwh: 85.4
+consumo_periodo_p2_kwh: 74.2
+consumo_periodo_p3_kwh: 152.6
+consumo_anual_p1_kwh: 910.0
+consumo_anual_p2_kwh: 820.0
+consumo_anual_p3_kwh: 1620.0
+precio_potencia_p1_anio: 29.50
+precio_potencia_p2_anio: 12.80
+precio_energia_p1_kwh: 0.125
+precio_energia_p2_kwh: 0.125
+precio_energia_p3_kwh: 0.125
+importe_total_eur: 68.45
+fin_contrato: "2026-12-31"

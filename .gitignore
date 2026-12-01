@@ -1,0 +1,32 @@
+# Entornos virtuales y caché de Python
+.venv/
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.ruff_cache/
+dist/
+build/
+*.egg-info/
+
+# Secretos y credenciales locales
+.env
+.env.*
+!.env.example
+
+# Datos privados del usuario (facturas, CSVs reales con CUPS/NIF, cachés locales)
+datos_privados/
+facturas/
+cache/
+.rata_cache/
+*.pdf
+!ejemplos/*.pdf
+
+# Informes generados localmente
+informes/
+salida/
+
+# Sistema operativo e IDE
+.DS_Store
+.vscode/
+.idea/

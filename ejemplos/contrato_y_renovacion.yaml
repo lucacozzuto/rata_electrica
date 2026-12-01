@@ -1,0 +1,104 @@
+# Ejemplo de configuración: tarifa actual, propuesta de renovación y ofertas alternativas (2.0TD)
+# Todos los precios unitarios de potencia y energía se expresan SIN impuestos (ni IEE ni IVA).
+
+parametros_fiscales:
+  zona: peninsula_baleares
+  tipo_iee: 0.051126963
+  tipo_iva: 0.21
+  alquiler_contador_dia_eur: 0.02663
+  financiacion_bono_social_dia_eur: 0.006282
+
+tarifa_actual:
+  id: actual_ejemplo
+  comercializadora: "Compañía Actual S.A."
+  nombre: "Plan Estable Online 2025"
+  tipo: fija_1p
+  fuente: manual
+  precio_potencia_p1_anio: 29.50
+  precio_potencia_p2_anio: 12.80
+  precio_energia_p1_kwh: 0.125
+  permanencia: false
+  descuentos:
+    - descripcion: "Descuento bienvenida 10 % en energía primer año"
+      porcentaje_energia: 10.0
+      duracion_meses: 12
+  condiciones_texto: "Tarifa fija 24h sin permanencia con descuento del 10 % solo los primeros 12 meses."
+
+tarifa_renovacion:
+  id: renovacion_ejemplo
+  comercializadora: "Compañía Actual S.A."
+  nombre: "Renovación Automática 2026"
+  tipo: fija_1p
+  fuente: carta_renovacion
+  precio_potencia_p1_anio: 36.20
+  precio_potencia_p2_anio: 18.90
+  precio_energia_p1_kwh: 0.179
+  servicios_adicionales_mes_eur: 3.90
+  tiene_servicios_adicionales: true
+  permanencia: false
+  revision_precios: "IPC anual"
+  condiciones_texto: >
+    Carta de renovación anual: desaparece el descuento de bienvenida, sube el término de
+    energía a 0,179 €/kWh, sube la potencia y se añade mantenimiento eléctrico de 3,90 €/mes.
+
+ofertas_personalizadas:
+  - id: oferta_fija_24h
+    comercializadora: "Comercializadora Verde"
+    nombre: "Fija 24h Transparente"
+    tipo: fija_1p
+    fuente: manual
+    precio_potencia_p1_anio: 31.00
+    precio_potencia_p2_anio: 9.50
+    precio_energia_p1_kwh: 0.129
+    permanencia: false
+    energia_verde: true
+    condiciones_texto: "Precio fijo 24h durante 12 meses, sin permanencia ni servicios añadidos."
+
+  - id: oferta_3p_ahorro
+    comercializadora: "Energía Tres Tramos"
+    nombre: "Discriminación Horaria 3P"
+    tipo: fija_3p
+    fuente: manual
+    precio_potencia_p1_anio: 28.90
+    precio_potencia_p2_anio: 6.40
+    precio_energia_p1_kwh: 0.175
+    precio_energia_p2_kwh: 0.125
+    precio_energia_p3_kwh: 0.089
+    permanencia: false
+    energia_verde: true
+    condiciones_texto: "Ideal si concentras lavadora, lavavajillas o termo en horario valle y fines de semana."
+
+  - id: oferta_promo_gancho
+    comercializadora: "PromoLuz"
+    nombre: "Súper Descuento Año 1"
+    tipo: fija_1p
+    fuente: manual
+    precio_potencia_p1_anio: 34.00
+    precio_potencia_p2_anio: 14.00
+    precio_energia_p1_kwh: 0.165
+    permanencia: true
+    permanencia_meses: 12
+    penalizacion_permanencia_eur: 60.0
+    solo_nuevos_clientes: true
+    descuentos:
+      - descripcion: "25 % descuento energía solo 12 meses"
+        porcentaje_energia: 25.0
+        duracion_meses: 12
+    condiciones_texto: "Descuento agresivo del 25 % solo el primer año; permanencia de 12 meses con penalización de 60 €."
+
+  - id: oferta_indexada_ejemplo
+    comercializadora: "Indexada Directa"
+    nombre: "Precio Mercado + Cuota"
+    tipo: indexada
+    fuente: manual
+    precio_potencia_p1_anio: 28.08
+    precio_potencia_p2_anio: 2.09
+    margen_indexada_kwh: 0.008
+    cuota_mensual_eur: 3.90
+    permanencia: false
+    condiciones_texto: "Energía indexada al mercado horario + 0,008 €/kWh + 3,90 €/mes de cuota de gestión."
+
+notas_usuario: >
+  Vivienda habitual en Barcelona. Teletrabajo 3 días por semana y pongo lavadora/lavavajillas
+  principalmente por la noche o en fin de semana. Prefiero evitar permanencias y servicios
+  de mantenimiento innecesarios.
