@@ -162,9 +162,12 @@ class Tarifa(BaseModel):
     tipo: TipoTarifa = TipoTarifa.FIJA_UN_PRECIO
     fuente: str = "manual"
 
-    # Precios del término de potencia (€/kW y año, sin impuestos)
+    # Precios del término de potencia (€/kW y año, sin impuestos).
+    # También se aceptan en €/kW y día (formato habitual en facturas españolas) y se anualizan ×365.
     precio_potencia_p1_anio: float = Field(default=0.0, ge=0.0)
     precio_potencia_p2_anio: float = Field(default=0.0, ge=0.0)
+    precio_potencia_p1_dia: float | None = Field(default=None, ge=0.0)
+    precio_potencia_p2_dia: float | None = Field(default=None, ge=0.0)
 
     # Precios del término de energía (€/kWh, sin impuestos)
     precio_energia_p1_kwh: float = Field(default=0.0, ge=0.0)
@@ -195,8 +198,12 @@ class Tarifa(BaseModel):
     condiciones_texto: str = ""
 
     @model_validator(mode="after")
-    def _rellenar_precio_unico(self) -> Tarifa:
-        """Si es fija de un solo precio y solo se informa P1, replica a P2 y P3."""
+    def _normalizar_precios(self) -> Tarifa:
+        """Convierte potencia €/kW·día a €/kW·año si se indica y replica precio único 24h."""
+        if self.precio_potencia_p1_dia is not None and self.precio_potencia_p1_anio == 0:
+            self.precio_potencia_p1_anio = round(self.precio_potencia_p1_dia * 365.0, 6)
+        if self.precio_potencia_p2_dia is not None and self.precio_potencia_p2_anio == 0:
+            self.precio_potencia_p2_anio = round(self.precio_potencia_p2_dia * 365.0, 6)
         if (
             self.tipo == TipoTarifa.FIJA_UN_PRECIO
             and self.precio_energia_p1_kwh > 0

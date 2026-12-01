@@ -30,6 +30,41 @@ Opcionalmente, crea tu archivo `.env` a partir de la plantilla si vas a usar la 
 cp .env.example .env
 ```
 
+### Ejecución en contenedor (Apple `container` en macOS, Docker o Podman)
+
+El repositorio incluye un [`Containerfile`](Containerfile) minimalista (sin interfaz web, usuario no-root y sin copiar tus datos privados en la imagen):
+
+```bash
+# 1. Construir la imagen con Apple container (macOS)
+container build -t rata-electrica -f Containerfile .
+
+# 2. Probar con los datos de ejemplo (montando tu carpeta local de salida)
+mkdir -p salida
+container run --rm \
+  -v "$(pwd)/salida:/salida" \
+  rata-electrica comparar \
+    --csv ejemplos/consumo_edistribucion.csv \
+    --escenario ejemplos/contrato_y_renovacion.yaml \
+    --cp 08001 --potencia-p1 4.6 --potencia-p2 4.6 \
+    --exportar-prompt-llm /salida/prompt_para_llm.md
+
+# 3. Ejecutar con tus datos privados locales (últimos 365 días, CNMC + PVPC)
+mkdir -p datos_privados salida
+container run --rm \
+  --env-file .env \
+  -v "$(pwd)/datos_privados:/datos:ro" \
+  -v "$(pwd)/salida:/salida" \
+  rata-electrica comparar \
+    --csv /datos \
+    --escenario /datos/mi_contrato.yaml \
+    --cnmc --pvpc \
+    --exportar-prompt-llm /salida/prompt_para_llm.md \
+    --salida-md /salida/informe.md
+```
+
+> **Nota:** por defecto `--solo-ultimo-anio` está activo, por lo que aunque exportes varios CSV o más de un año de histórico, la herramienta deduplica y toma únicamente los **últimos 365 días**. Si pasas una carpeta a `--csv` (por ejemplo `/datos`), combina automáticamente todos los `.csv` que contenga.
+> Además, en el YAML de tarifas puedes indicar la potencia tanto en `precio_potencia_p1_anio` (`€/kW·año`) como en `precio_potencia_p1_dia` (`€/kW·día`, formato habitual en facturas españolas).
+
 ---
 
 ## Cómo obtener tu histórico de consumos del último año

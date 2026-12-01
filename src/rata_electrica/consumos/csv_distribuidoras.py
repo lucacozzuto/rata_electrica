@@ -12,7 +12,8 @@ Formatos soportados con autodetección:
 from __future__ import annotations
 
 import csv
-from datetime import date, datetime
+from collections.abc import Sequence
+from datetime import date, datetime, timedelta
 from pathlib import Path
 
 from rata_electrica.calendario import periodo_energia_2td
@@ -119,16 +120,8 @@ def _detectar_delimitador(muestra: str) -> str:
     return ","
 
 
-def cargar_csv_distribuidora(
-    ruta: Path | str,
-    *,
-    codigo_postal: str = "28001",
-    potencia_p1_kw: float = 3.45,
-    potencia_p2_kw: float | None = None,
-    fuente: str | None = None,
-) -> PerfilConsumo:
-    """Carga un CSV de consumos horarios (e-distribución, Datadis, i-DE o UFD)."""
-    ruta_path = Path(ruta)
+def _leer_registros_csv(ruta_path: Path) -> tuple[list[RegistroConsumoHorario], str | None]:
+    """Lee un único archivo CSV de distribuidora y devuelve registros horarios normalizados."""
     if not ruta_path.exists():
         raise FileNotFoundError(f"No se encontró el archivo CSV: {ruta_path}")
 
@@ -202,9 +195,59 @@ def cargar_csv_distribuidora(
                 metodo_obtencion=metodo_val,
             )
         )
+    return registros, cups_detectado
 
-    registros.sort(key=lambda r: (r.fecha, r.hora))
-    etiqueta_fuente = fuente or f"csv:{ruta_path.name}"
+
+def filtrar_ultimo_anio(
+    registros: list[RegistroConsumoHorario],
+    *,
+    dias: int = 365,
+) -> list[RegistroConsumoHorario]:
+    """Recorta una serie horaria a los últimos `dias` (por defecto, los últimos 365 días)."""
+    if not registros:
+        return []
+    fecha_max = max(r.fecha for r in registros)
+    fecha_corte = fecha_max - timedelta(days=max(1, dias) - 1)
+    return [r for r in registros if r.fecha >= fecha_corte]
+
+
+def cargar_csvs_distribuidora(
+    rutas: Sequence[Path | str],
+    *,
+    codigo_postal: str = "28001",
+    potencia_p1_kw: float = 3.45,
+    potencia_p2_kw: float | None = None,
+    fuente: str | None = None,
+    solo_ultimo_anio: bool = True,
+) -> PerfilConsumo:
+    """Carga y combina uno o varios CSV (o carpetas con CSV) deduplicando por fecha y hora."""
+    archivos: list[Path] = []
+    for entrada in rutas:
+        p = Path(entrada)
+        if p.is_dir():
+            archivos.extend(sorted(p.glob("*.csv")))
+        else:
+            archivos.append(p)
+
+    if not archivos:
+        raise FileNotFoundError("No se encontró ningún archivo CSV en las rutas indicadas.")
+
+    por_hora: dict[tuple[date, int], RegistroConsumoHorario] = {}
+    cups_detectado: str | None = None
+    for archivo in archivos:
+        regs, cups_arch = _leer_registros_csv(archivo)
+        if cups_arch and not cups_detectado:
+            cups_detectado = cups_arch
+        for reg in regs:
+            por_hora[(reg.fecha, reg.hora)] = reg
+
+    registros = sorted(por_hora.values(), key=lambda r: (r.fecha, r.hora))
+    if solo_ultimo_anio:
+        registros = filtrar_ultimo_anio(registros, dias=365)
+
+    etiqueta_fuente = fuente or (
+        f"csv:{archivos[0].name}" if len(archivos) == 1 else f"csv:{len(archivos)}_archivos"
+    )
     return construir_perfil_desde_horarios(
         registros,
         fuente=etiqueta_fuente,
@@ -212,6 +255,26 @@ def cargar_csv_distribuidora(
         codigo_postal=codigo_postal,
         potencia_p1_kw=potencia_p1_kw,
         potencia_p2_kw=potencia_p2_kw if potencia_p2_kw is not None else potencia_p1_kw,
+    )
+
+
+def cargar_csv_distribuidora(
+    ruta: Path | str,
+    *,
+    codigo_postal: str = "28001",
+    potencia_p1_kw: float = 3.45,
+    potencia_p2_kw: float | None = None,
+    fuente: str | None = None,
+    solo_ultimo_anio: bool = True,
+) -> PerfilConsumo:
+    """Carga un CSV de consumos horarios (e-distribución, Datadis, i-DE o UFD)."""
+    return cargar_csvs_distribuidora(
+        [ruta],
+        codigo_postal=codigo_postal,
+        potencia_p1_kw=potencia_p1_kw,
+        potencia_p2_kw=potencia_p2_kw,
+        fuente=fuente,
+        solo_ultimo_anio=solo_ultimo_anio,
     )
 
 

@@ -8,7 +8,7 @@ NIF/NIE y contraseña. Incluye caché local en disco para evitar límites 429 de
 from __future__ import annotations
 
 import json
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
@@ -296,7 +296,7 @@ class ClienteDatadis:
         tipo_punto = int(suministro.get("pointType") or 5)
 
         hoy = fecha_fin or date.today()
-        inicio = fecha_inicio or date(hoy.year - 1, hoy.month, min(hoy.day, 28))
+        inicio = fecha_inicio or (hoy - timedelta(days=364))
 
         contrato = self.detalle_contrato(cups_real, cod_dist)
         potencias = contrato.get("contractedPowerkW") or []

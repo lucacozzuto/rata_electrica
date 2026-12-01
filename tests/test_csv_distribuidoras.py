@@ -49,3 +49,26 @@ def test_cargar_csv_con_coma_y_wh(tmp_path: Path) -> None:
     perfil = cargar_csv_distribuidora(archivo)
     assert perfil.kwh_p3 == 0.3
     assert perfil.kwh_p1 == 1.0
+
+
+def test_multi_csv_deduplica_y_filtra_solo_ultimo_anio(tmp_path: Path) -> None:
+    from rata_electrica.consumos.csv_distribuidoras import cargar_csvs_distribuidora
+
+    csv_antiguo = tmp_path / "parte1.csv"
+    csv_antiguo.write_text(
+        "Fecha;Hora;Consumo_kWh\n01/01/2024;1;5,000\n15/06/2025;11;1,000\n",
+        encoding="utf-8",
+    )
+    csv_reciente = tmp_path / "parte2.csv"
+    csv_reciente.write_text(
+        "Fecha;Hora;Consumo_kWh\n15/06/2025;11;1,000\n01/01/2026;1;2,000\n",
+        encoding="utf-8",
+    )
+
+    perfil_anual = cargar_csvs_distribuidora([csv_antiguo, csv_reciente], solo_ultimo_anio=True)
+    assert len(perfil_anual.registros_horarios) == 2
+    assert perfil_anual.kwh_total == 3.0
+
+    perfil_completo = cargar_csvs_distribuidora([csv_antiguo, csv_reciente], solo_ultimo_anio=False)
+    assert len(perfil_completo.registros_horarios) == 3
+    assert perfil_completo.kwh_total == 8.0

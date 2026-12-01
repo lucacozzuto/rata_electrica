@@ -194,3 +194,17 @@ def test_impacto_renovacion_y_optimizacion_potencia() -> None:
     assert directo.sobrecoste_mensual_eur == pytest.approx(
         directo.sobrecoste_anual_eur / 12.0, abs=0.02
     )
+
+
+def test_precio_potencia_diario_se_convierte_a_anual() -> None:
+    tarifa = Tarifa(
+        id="pot_diaria",
+        comercializadora="Test",
+        nombre="Potencia diaria",
+        tipo=TipoTarifa.FIJA_UN_PRECIO,
+        precio_potencia_p1_dia=0.08,
+        precio_potencia_p2_dia=0.02,
+        precio_energia_p1_kwh=0.12,
+    )
+    assert tarifa.precio_potencia_p1_anio == pytest.approx(29.2, abs=0.001)
+    assert tarifa.precio_potencia_p2_anio == pytest.approx(7.3, abs=0.001)

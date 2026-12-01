@@ -1,0 +1,15 @@
+.git/
+.venv/
+.pytest_cache/
+.ruff_cache/
+.rata_cache/
+__pycache__/
+*.pyc
+.env
+.env.*
+datos_privados/
+facturas/
+salida/
+informes/
+*.pdf
+tests/

@@ -17,7 +17,7 @@ from rata_electrica.calculo import generar_informe_comparativo
 from rata_electrica.consumos import (
     ClienteDatadis,
     ErrorDatadis,
-    cargar_csv_distribuidora,
+    cargar_csvs_distribuidora,
     cargar_factura,
     perfil_desde_facturas,
     tarifa_actual_desde_factura,
@@ -210,12 +210,19 @@ def cmd_ofertas_cnmc(
 @app.command("comparar")
 def cmd_comparar(
     csv_consumo: Annotated[
-        Path | None,
+        list[Path] | None,
         typer.Option(
             "--csv",
-            help="CSV horario exportado de e-distribución, Datadis, i-DE o UFD.",
+            help="Uno o varios CSV horarios (o carpeta) de e-distribución, Datadis, i-DE o UFD.",
         ),
     ] = None,
+    solo_ultimo_anio: Annotated[
+        bool,
+        typer.Option(
+            "--solo-ultimo-anio/--todo-historico",
+            help="Toma únicamente los últimos 365 días del histórico (por defecto activo).",
+        ),
+    ] = True,
     usar_datadis: Annotated[
         bool,
         typer.Option(
@@ -323,7 +330,7 @@ def cmd_comparar(
         except ErrorDatadis as exc:
             consola.print(f"[red]Error de Datadis:[/red] {exc}")
             raise typer.Exit(code=1) from exc
-    elif csv_consumo is not None:
+    elif csv_consumo:
         cp_base = codigo_postal or (
             facturas_cargadas[-1].codigo_postal if facturas_cargadas else "28001"
         )
@@ -333,11 +340,12 @@ def cmd_comparar(
         p2_base = potencia_p2 or (
             facturas_cargadas[-1].potencia_p2_kw if facturas_cargadas else p1_base
         )
-        perfil = cargar_csv_distribuidora(
+        perfil = cargar_csvs_distribuidora(
             csv_consumo,
             codigo_postal=cp_base,
             potencia_p1_kw=p1_base,
             potencia_p2_kw=p2_base,
+            solo_ultimo_anio=solo_ultimo_anio,
         )
     elif facturas_cargadas:
         perfil = perfil_desde_facturas(facturas_cargadas)
