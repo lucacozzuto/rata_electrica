@@ -48,7 +48,7 @@ container run --rm \
     --cp 08001 --potencia-p1 4.6 --potencia-p2 4.6 \
     --exportar-prompt-llm /salida/prompt_para_llm.md
 
-# 3. Ejecutar con tus datos privados locales (últimos 365 días, CNMC + PVPC)
+# 3. Ejecutar con tus datos privados locales (últimos 365 días, CNMC + catálogo comunitario + PVPC)
 mkdir -p datos_privados salida
 container run --rm \
   --env-file .env \
@@ -56,14 +56,16 @@ container run --rm \
   -v "$(pwd)/salida:/salida" \
   rata-electrica comparar \
     --csv /datos \
-    --escenario /datos/mi_contrato.yaml \
-    --cnmc --pvpc \
+    --factura "/datos/tu_factura.pdf" \
+    --escenario /datos/mi_renovacion.json \
+    --cnmc --comunidad --pvpc \
     --exportar-prompt-llm /salida/prompt_para_llm.md \
     --salida-md /salida/informe.md
 ```
 
-> **Nota:** por defecto `--solo-ultimo-anio` está activo, por lo que aunque exportes varios CSV o más de un año de histórico, la herramienta deduplica y toma únicamente los **últimos 365 días**. Si pasas una carpeta a `--csv` (por ejemplo `/datos`), combina automáticamente todos los `.csv` que contenga.
-> Además, en el YAML de tarifas puedes indicar la potencia tanto en `precio_potencia_p1_anio` (`€/kW·año`) como en `precio_potencia_p1_dia` (`€/kW·día`, formato habitual en facturas españolas).
+> **Nota:** por defecto `--solo-ultimo-anio` está activo, por lo que aunque exportes varios CSV o más de un año de histórico, la herramienta deduplica y toma únicamente los **últimos 365 días**. Si pasas una carpeta a `--csv` (por ejemplo `/datos`), combina automáticamente todos los `.csv` válidos (ignorando ficheros auxiliares como `No_hay_datos_*.csv`).
+> - Con `--comunidad` se descarga el catálogo abierto actualizado (`soker90/tarifas-luz`), que cubre grandes comercializadoras frecuentemente ausentes en la CNMC (Iberdrola, Naturgy, Repsol, TotalEnergies, Gana Energía, etc.). También puedes pasar cualquier otro archivo o URL JSON con `--catalogo-url <ruta_o_url>`.
+> - En el YAML/JSON de tarifas puedes indicar la potencia tanto en `precio_potencia_p1_anio` (`€/kW·año`) como en `precio_potencia_p1_dia` (`€/kW·día`, formato habitual en facturas españolas).
 
 ---
 

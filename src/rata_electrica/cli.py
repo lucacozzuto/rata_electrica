@@ -35,8 +35,11 @@ from rata_electrica.llm import (
 )
 from rata_electrica.modelos import InformeComparativo, PerfilConsumo, Tarifa
 from rata_electrica.ofertas import (
+    URL_CATALOGO_COMUNIDAD_DEFECTO,
     ClientePVPC,
+    ErrorCatalogo,
     ErrorPVPC,
+    cargar_catalogo_tarifas,
     cargar_escenario_yaml,
     consultar_ofertas_cnmc,
     crear_tarifa_pvpc_regulada,
@@ -263,6 +266,20 @@ def cmd_comparar(
         bool,
         typer.Option("--pvpc/--sin-pvpc", help="Incluye simulación PVPC 2.0TD con precios REE."),
     ] = False,
+    incluir_comunidad: Annotated[
+        bool,
+        typer.Option(
+            "--comunidad/--sin-comunidad",
+            help="Incluye el catálogo JSON comunitario actualizado (grandes ausentes de la CNMC).",
+        ),
+    ] = False,
+    catalogo_url: Annotated[
+        list[str] | None,
+        typer.Option(
+            "--catalogo-url",
+            help="URL remota o archivo JSON local de catálogo de tarifas (puede repetirse).",
+        ),
+    ] = None,
     sin_permanencia: Annotated[
         bool,
         typer.Option("--sin-permanencia", help="Filtra en CNMC solo ofertas sin permanencia."),
@@ -382,6 +399,27 @@ def cmd_comparar(
                 )
         except Exception as exc:
             avisos.append(f"No se pudo consultar la API del Comparador CNMC: {exc}")
+
+    # 4b. Catálogos comunitarios o personalizados (--comunidad / --catalogo-url)
+    catalogos_a_cargar = list(catalogo_url or [])
+    if incluir_comunidad and URL_CATALOGO_COMUNIDAD_DEFECTO not in catalogos_a_cargar:
+        catalogos_a_cargar.append(URL_CATALOGO_COMUNIDAD_DEFECTO)
+
+    for origen_cat in catalogos_a_cargar:
+        try:
+            res_cat = cargar_catalogo_tarifas(origen_cat)
+            ofertas_cat = (
+                [o for o in res_cat.ofertas if not o.permanencia]
+                if sin_permanencia
+                else res_cat.ofertas
+            )
+            ofertas_candidatas.extend(ofertas_cat)
+            if res_cat.actualizado_en:
+                avisos.append(
+                    f"Catálogo comunitario ({len(ofertas_cat)} ofertas) actualizado el {res_cat.actualizado_en}."
+                )
+        except (ErrorCatalogo, FileNotFoundError, ValueError) as exc:
+            avisos.append(f"No se pudo cargar el catálogo '{origen_cat}': {exc}")
 
     # 5. Precios horarios PVPC desde REE/ESIOS (si se activa --pvpc o hay tarifa PVPC/indexada)
     precios_pvpc: dict[str, float] | None = None
