@@ -66,10 +66,16 @@ def imprimir_informe_consola(
     tabla.add_column("Año 1 (€)", justify="right", style="green")
     tabla.add_column("€/mes", justify="right")
     tabla.add_column("Año 2 (€)", justify="right")
+    tabla.add_column("vs Actual (€)", justify="right")
     tabla.add_column("Ahorro A1 (€)", justify="right")
     tabla.add_column("Perm.", justify="center")
 
     for idx, r in enumerate(informe.resultados[:top], start=1):
+        vs_actual_str = (
+            f"{r.diferencia_vs_actual_anio_1_eur:+.2f}"
+            if r.diferencia_vs_actual_anio_1_eur is not None
+            else "-"
+        )
         ahorro_str = (
             f"{r.ahorro_vs_referencia_anio_1_eur:+.2f}"
             if r.ahorro_vs_referencia_anio_1_eur is not None
@@ -84,6 +90,7 @@ def imprimir_informe_consola(
             f"{r.anio_1.total_anual_eur:.2f}",
             f"{r.anio_1.media_mensual_eur:.2f}",
             f"{r.anio_2.total_anual_eur:.2f}",
+            vs_actual_str,
             ahorro_str,
             perm_str,
         )
@@ -201,11 +208,16 @@ def exportar_informe_markdown(
         [
             "## 3. Ranking determinista de tarifas",
             "",
-            "| # | Comercializadora | Oferta | Tipo | Año 1 (€) | €/mes | Año 2 (€) | Ahorro A1 (€) | Permanencia |",
-            "|---:|---|---|---|---:|---:|---:|---:|---|",
+            "| # | Comercializadora | Oferta | Tipo | Año 1 (€) | €/mes | Año 2 (€) | vs Actual (€) | Ahorro A1 (€) | Permanencia |",
+            "|---:|---|---|---|---:|---:|---:|---:|---:|---|",
         ]
     )
     for idx, r in enumerate(informe.resultados[:top], start=1):
+        vs_actual_str = (
+            f"{r.diferencia_vs_actual_anio_1_eur:+.2f}"
+            if r.diferencia_vs_actual_anio_1_eur is not None
+            else "-"
+        )
         ahorro_str = (
             f"{r.ahorro_vs_referencia_anio_1_eur:+.2f}"
             if r.ahorro_vs_referencia_anio_1_eur is not None
@@ -217,7 +229,7 @@ def exportar_informe_markdown(
         lineas.append(
             f"| {idx} | {r.tarifa.comercializadora} | {r.tarifa.nombre} | {r.tarifa.tipo} | "
             f"{r.anio_1.total_anual_eur:.2f} | {r.anio_1.media_mensual_eur:.2f} | "
-            f"{r.anio_2.total_anual_eur:.2f} | {ahorro_str} | {perm} |"
+            f"{r.anio_2.total_anual_eur:.2f} | {vs_actual_str} | {ahorro_str} | {perm} |"
         )
 
     if informe.recomendacion_potencia is not None:

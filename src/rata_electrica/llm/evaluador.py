@@ -106,6 +106,8 @@ def construir_contexto_determinista(
                 "coste_medio_2_anios_eur": r.coste_medio_2_anios_eur,
                 "ahorro_vs_referencia_anio_1_eur": r.ahorro_vs_referencia_anio_1_eur,
                 "ahorro_vs_referencia_anio_2_eur": r.ahorro_vs_referencia_anio_2_eur,
+                "diferencia_vs_actual_anio_1_eur": r.diferencia_vs_actual_anio_1_eur,
+                "diferencia_vs_actual_anio_2_eur": r.diferencia_vs_actual_anio_2_eur,
                 "permanencia": r.tarifa.permanencia,
                 "penalizacion_permanencia_eur": r.tarifa.penalizacion_permanencia_eur,
                 "meses_amortizacion_permanencia": r.meses_amortizacion_permanencia,
@@ -211,18 +213,23 @@ def construir_prompt_chat_markdown(
         [
             "### Tabla resumen de ofertas evaluadas (Top)",
             "",
-            "| # | Comercializadora | Oferta | Tipo | Año 1 (€) | Año 2 (€) | Media 2a (€) | Permanencia |",
-            "|---:|---|---|---|---:|---:|---:|---|",
+            "| # | Comercializadora | Oferta | Tipo | Año 1 (€) | Año 2 (€) | vs Actual (€) | Media 2a (€) | Permanencia |",
+            "|---:|---|---|---|---:|---:|---:|---:|---|",
         ]
     )
     for idx, r in enumerate(informe.resultados[:top_n], start=1):
+        vs_act = (
+            f"{r.diferencia_vs_actual_anio_1_eur:+.2f}"
+            if r.diferencia_vs_actual_anio_1_eur is not None
+            else "-"
+        )
         perm = (
             f"Sí ({r.tarifa.penalizacion_permanencia_eur:.0f} €)" if r.tarifa.permanencia else "No"
         )
         lineas.append(
             f"| {idx} | {r.tarifa.comercializadora} | {r.tarifa.nombre} | {r.tarifa.tipo} | "
             f"{r.anio_1.total_anual_eur:.2f} | {r.anio_2.total_anual_eur:.2f} | "
-            f"{r.coste_medio_2_anios_eur:.2f} | {perm} |"
+            f"{vs_act} | {r.coste_medio_2_anios_eur:.2f} | {perm} |"
         )
 
     if notas_usuario.strip():

@@ -275,6 +275,8 @@ class ResultadoTarifa(BaseModel):
     coste_medio_2_anios_eur: float
     ahorro_vs_referencia_anio_1_eur: float | None = None
     ahorro_vs_referencia_anio_2_eur: float | None = None
+    diferencia_vs_actual_anio_1_eur: float | None = None
+    diferencia_vs_actual_anio_2_eur: float | None = None
     meses_amortizacion_permanencia: float | None = None
     notas: list[str] = Field(default_factory=list)
 

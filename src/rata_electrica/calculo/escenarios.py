@@ -25,34 +25,41 @@ def comparar_tarifas(
     *,
     precios_horarios_pvpc: dict[str, float] | None = None,
     referencia: ResultadoTarifa | None = None,
+    referencia_actual: ResultadoTarifa | None = None,
     penalizacion_salida_actual_eur: float = 0.0,
     ordenar_por: str = "anio_1",
 ) -> list[ResultadoTarifa]:
-    """Evalúa, calcula ahorros vs referencia y ordena todas las tarifas candidatas."""
+    """Evalúa, calcula ahorros vs referencia y diferencia vs tarifa actual, y ordena candidatas."""
     resultados = [
         evaluar_tarifa(t, perfil, fiscal, precios_horarios_pvpc=precios_horarios_pvpc)
         for t in tarifas
     ]
 
-    if referencia is not None:
-        ref_a1 = referencia.anio_1.total_anual_eur
-        ref_a2 = referencia.anio_2.total_anual_eur
+    if referencia is not None or referencia_actual is not None:
+        ref_a1 = referencia.anio_1.total_anual_eur if referencia is not None else None
+        ref_a2 = referencia.anio_2.total_anual_eur if referencia is not None else None
+        act_a1 = referencia_actual.anio_1.total_anual_eur if referencia_actual is not None else None
+        act_a2 = referencia_actual.anio_2.total_anual_eur if referencia_actual is not None else None
         enriquecidos: list[ResultadoTarifa] = []
         for r in resultados:
-            ahorro_1 = round(ref_a1 - r.anio_1.total_anual_eur, 2)
-            ahorro_2 = round(ref_a2 - r.anio_2.total_anual_eur, 2)
-            meses_break_even: float | None = None
-            if penalizacion_salida_actual_eur > 0 and ahorro_1 > 0:
-                meses_break_even = round(penalizacion_salida_actual_eur / (ahorro_1 / 12.0), 1)
-            enriquecidos.append(
-                r.model_copy(
-                    update={
-                        "ahorro_vs_referencia_anio_1_eur": ahorro_1,
-                        "ahorro_vs_referencia_anio_2_eur": ahorro_2,
-                        "meses_amortizacion_permanencia": meses_break_even,
-                    }
+            updates: dict[str, object] = {}
+            if ref_a1 is not None and ref_a2 is not None:
+                ahorro_1 = round(ref_a1 - r.anio_1.total_anual_eur, 2)
+                ahorro_2 = round(ref_a2 - r.anio_2.total_anual_eur, 2)
+                meses_break_even: float | None = None
+                if penalizacion_salida_actual_eur > 0 and ahorro_1 > 0:
+                    meses_break_even = round(penalizacion_salida_actual_eur / (ahorro_1 / 12.0), 1)
+                updates["ahorro_vs_referencia_anio_1_eur"] = ahorro_1
+                updates["ahorro_vs_referencia_anio_2_eur"] = ahorro_2
+                updates["meses_amortizacion_permanencia"] = meses_break_even
+            if act_a1 is not None and act_a2 is not None:
+                updates["diferencia_vs_actual_anio_1_eur"] = round(
+                    r.anio_1.total_anual_eur - act_a1, 2
                 )
-            )
+                updates["diferencia_vs_actual_anio_2_eur"] = round(
+                    r.anio_2.total_anual_eur - act_a2, 2
+                )
+            enriquecidos.append(r.model_copy(update=updates))
         resultados = enriquecidos
 
     if ordenar_por == "media_2_anios":
@@ -258,11 +265,20 @@ def generar_informe_comparativo(
         )
 
     # Referencia para ahorros: prioridad a la renovación propuesta (si existe), si no la tarifa actual
+    actual_eval = (
+        evaluar_tarifa(tarifa_actual, perfil, param, precios_horarios_pvpc=precios_horarios_pvpc)
+        if tarifa_actual is not None
+        else None
+    )
     ref_tarifa = tarifa_renovacion or tarifa_actual
     ref_eval = (
-        evaluar_tarifa(ref_tarifa, perfil, param, precios_horarios_pvpc=precios_horarios_pvpc)
-        if ref_tarifa is not None
-        else None
+        actual_eval
+        if ref_tarifa is tarifa_actual
+        else (
+            evaluar_tarifa(ref_tarifa, perfil, param, precios_horarios_pvpc=precios_horarios_pvpc)
+            if ref_tarifa is not None
+            else None
+        )
     )
     penalizacion_salida = tarifa_actual.penalizacion_permanencia_eur if tarifa_actual else 0.0
 
@@ -281,6 +297,7 @@ def generar_informe_comparativo(
         param,
         precios_horarios_pvpc=precios_horarios_pvpc,
         referencia=ref_eval,
+        referencia_actual=actual_eval,
         penalizacion_salida_actual_eur=penalizacion_salida,
         ordenar_por=ordenar_por,
     )

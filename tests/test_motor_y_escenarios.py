@@ -182,6 +182,13 @@ def test_impacto_renovacion_y_optimizacion_potencia() -> None:
     assert informe.impacto_renovacion.mejor_alternativa is not None
     assert informe.impacto_renovacion.mejor_alternativa.tarifa.id == "alt"
     assert informe.impacto_renovacion.ahorro_cambiando_vs_renovacion_anio_1_eur > 200.0
+    # Comprobar que cada resultado incluye también la diferencia frente a la tarifa actual
+    por_id = {r.tarifa.id: r for r in informe.resultados}
+    assert por_id["actual"].diferencia_vs_actual_anio_1_eur == 0.0
+    assert por_id["renov"].diferencia_vs_actual_anio_1_eur == pytest.approx(
+        informe.impacto_renovacion.sobrecoste_anual_eur, abs=0.01
+    )
+    assert por_id["alt"].diferencia_vs_actual_anio_1_eur is not None
 
     rec = optimizar_potencia(perfil, tarifa_referencia=renovacion)
     assert rec is not None
